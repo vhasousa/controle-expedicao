@@ -80,7 +80,7 @@ export async function atualizarProduto(req, res) {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id < 1) {
-        return res.status(400).json({ mensagem: 'ID inválido.' });
+        return res.status(400).json({ mensagem: 'ID de produto inválido.' });
     }
 
     const produto = {
@@ -118,14 +118,20 @@ export async function atualizarProduto(req, res) {
         produto.codigo = produto.codigo.trim();
         produto.descricao = produto.descricao ?? null;
 
+        const produtoExistente = await Produto.findOne({
+            where: { codigo: produto.codigo }
+        });
+
+        if (produtoExistente && produtoExistente.id !== id) {
+            return res.status(409).json({
+                mensagem: 'Código de produto já cadastrado.'
+            });
+        }
+
         await produtoEncontrado.update(produto);
 
         return res.status(200).json(produtoEncontrado);
     } catch (erro) {
-        if (erro.name === 'SequelizeUniqueConstraintError') {
-            return res.status(409).json({ mensagem: 'Código de produto já cadastrado.' });
-        }
-
         return res.status(500).json({ mensagem: 'Erro ao atualizar produto.' });
     }
 }
@@ -134,7 +140,7 @@ export async function excluirProduto(req, res) {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id < 1) {
-        return res.status(400).json({ mensagem: 'ID inválido.' });
+        return res.status(400).json({ mensagem: 'ID de produto inválido.' });
     }
 
     try {
@@ -150,10 +156,6 @@ export async function excluirProduto(req, res) {
 
         return res.status(204).end();
     } catch (erro) {
-        if (erro.name === 'SequelizeForeignKeyConstraintError') {
-            return res.status(409).json({ mensagem: 'Produto com histórico de expedições não pode ser excluído.' });
-        }
-
         return res.status(500).json({ mensagem: 'Erro ao excluir produto.' });
     }
 }
